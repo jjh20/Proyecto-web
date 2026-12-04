@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formulario de Registro de Estudiante</title>
+<style>
+  * { box-sizing: border-box; }
+
+  :root {
+    --azul: #1d4ed8;
+    --azul-oscuro: #1e3a8a;
+    --azul-claro: #dbeafe;
+    --borde: #cbd5e1;
+    --texto: #1e293b;
+    --gris: #64748b;
+    --rojo: #b91c1c;
+  }
+
+  body {
+    margin: 0;
+    padding: 24px 16px;
+    background: #f1f5f9;
+    color: var(--texto);
+    font-family: "Segoe UI", Arial, sans-serif;
+    line-height: 1.4;
+  }
+
+  main {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 28px;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, .1);
+  }
+
+  h1 { margin: 0 0 4px; font-size: 1.6rem; text-align: center; color: var(--azul-oscuro); }
+  .nota { margin: 0 0 24px; text-align: center; color: var(--gris); font-size: .9rem; }
+  .obligatorio { color: var(--rojo); }
+
+  form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
+  .campo { min-width: 0; }
+  .ancho { grid-column: 1 / -1; }
+
+  fieldset { margin: 0; padding: 0; border: 0; }
+  .campo > label, legend { display: block; margin-bottom: 6px; padding: 0; font-weight: 600; }
+
+  input[type="text"], input[type="email"], input[type="number"], input[type="date"],
+  input[type="file"], textarea, select {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+  }
+  textarea { min-height: 80px; resize: vertical; }
+  select:disabled { background: #f1f5f9; color: var(--gris); cursor: not-allowed; }
+  input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-visible {
+    outline: 2px solid var(--azul);
+    outline-offset: 1px;
+  }
+
+  .opciones { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+  .opciones label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+
+  .invalido input, .invalido select { border-color: var(--rojo); }
+  .error { margin: 4px 0 0; color: var(--rojo); font-size: .85rem; }
+  .error:empty { display: none; }
+
+  /* AutoComplete de materias */
+  .autocompletar { position: relative; }
+  #materias-sugerencias {
+    position: absolute;
+    z-index: 10;
+    top: 100%;
+    left: 0;
+    right: 0;
+    max-height: 210px;
+    margin: 4px 0 0;
+    padding: 4px;
+    overflow-y: auto;
+    list-style: none;
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, .15);
+  }
+  #materias-sugerencias[hidden] { display: none; }
+  #materias-sugerencias li { padding: 7px 10px; border-radius: 6px; cursor: pointer; }
+  #materias-sugerencias li.activa { background: var(--azul-claro); color: var(--azul-oscuro); }
+  #materias-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  #materias-chips:empty { display: none; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px 4px 12px;
+    border-radius: 999px;
+    background: var(--azul-claro);
+    color: var(--azul-oscuro);
+    font-size: .9rem;
+  }
+  .chip button {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .chip button:hover { background: #bfdbfe; }
+
+  .boton {
+    padding: 11px 24px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--azul);
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .boton:hover { background: var(--azul-oscuro); }
+  #enviar { width: 100%; }
+
+  /* Modal */
+  #modal {
+    width: min(620px, calc(100% - 32px));
+    max-height: calc(100vh - 32px);
+    padding: 18px 22px;
+    border: 0;
+    border-radius: 12px;
+    color: inherit;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, .35);
+  }
+  #modal::backdrop { background: rgba(15, 23, 42, .55); }
+  #modal-titulo { margin: 0 0 10px; font-size: 1.2rem; color: var(--azul-oscuro); }
+  #tabla-resultado { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  #tabla-resultado th, #tabla-resultado td {
+    padding: 4px 8px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+  #tabla-resultado td { white-space: pre-line; }
+  #tabla-resultado th { width: 36%; }
+  #tabla-resultado thead th { background: #f1f5f9; }
+  #tabla-resultado img { display: block; max-width: 140px; max-height: 80px; margin-top: 4px; border-radius: 6px; }
+  .modal-acciones { margin-top: 12px; text-align: right; }
+
+  @media (max-width: 600px) {
+    main { padding: 20px 16px; }
+    form { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Formulario de Registro de Estudiante</h1>
+  <p class="nota">Los campos con <span class="obligatorio">*</span> son obligatorios.</p>
+
+  <form id="formulario" novalidate autocomplete="off">
+    <!-- 1. Nombre -->
+    <div class="campo">
+      <label for="nombre">Nombre <span class="obligatorio">*</span></label>
+      <input type="text" id="nombre" name="nombre" aria-describedby="error-nombre">
+      <p class="error" id="error-nombre"></p>
+    </div>
+
+    <!-- 2. Apellido -->
+    <div class="campo">
+      <label for="apellido">Apellido <span class="obligatorio">*</span></label>
+      <input type="text" id="apellido" name="apellido" aria-describedby="error-apellido">
+      <p class="error" id="error-apellido"></p>
+    </div>
+
+    <!-- 3. Correo -->
+    <div class="campo">
+      <label for="correo">Correo <span class="obligatorio">*</span></label>
+      <input type="email" id="correo" name="correo" placeholder="nombre@ejemplo.com" aria-describedby="error-correo">
+      <p class="error" id="error-correo"></p>
+    </div>
+
+    <!-- 5. Teléfono -->
+    <div class="campo">
+      <label for="telefono">Teléfono <span class="obligatorio">*</span></label>
+      <input type="number" id="telefono" name="telefono" placeholder="8091234567" aria-describedby="error-telefono">
+      <p class="error" id="error-telefono"></p>
+    </div>
+
+    <!-- 4. Género -->
+    <fieldset class="campo">
+      <legend>Género <span class="obligatorio">*</span></legend>
+      <div class="opciones">
+        <label><input type="radio" name="genero" id="genero-masculino" value="Masculino"> Masculino</label>
+        <label><input type="radio" name="genero" id="genero-femenino" value="Femenino"> Femenino</label>
+        <label><input type="radio" name="genero" id="genero-otro" value="Otro"> Otro</label>
+      </div>
+      <p class="error" id="error-genero"></p>
+    </fieldset>
+
+    <!-- 6. Fecha de nacimiento -->
+    <div class="campo">
+      <label for="fecha-nacimiento">Fecha de nacimiento <span class="obligatorio">*</span></label>
+      <input type="date" id="fecha-nacimiento" name="fecha-nacimiento" aria-describedby="error-fecha-nacimiento">
+      <p class="error" id="error-fecha-nacimiento"></p>
+    </div>
+
+    <!-- 7. Materias -->
+    <div class="campo ancho">
+      <label for="materias-input">Materias <span class="obligatorio">*</span></label>
+      <div class="autocompletar">
+        <input type="text" id="materias-input" placeholder="Escribe para buscar una materia"
+               role="combobox" aria-autocomplete="list" aria-expanded="false"
+               aria-controls="materias-sugerencias" aria-describedby="error-materias">
+        <ul id="materias-sugerencias" role="listbox" aria-label="Materias sugeridas" hidden></ul>
+      </div>
+      <div id="materias-chips"></div>
+      <p class="error" id="error-materias"></p>
+    </div>
+
+    <!-- 8. Hobbies -->
+    <fieldset class="campo">
+      <legend>Hobbies</legend>
+      <div class="opciones">
+        <label><input type="checkbox" name="hobbies" id="hobby-deportes" value="Deportes"> Deportes</label>
+        <label><input type="checkbox" name="hobbies" id="hobby-lectura" value="Lectura"> Lectura</label>
+        <label><input type="checkbox" name="hobbies" id="hobby-musica" value="Música"> Música</label>
+      </div>
+    </fieldset>
+
+    <!-- 9. Imagen -->
+    <div class="campo">
+      <label for="imagen">Cargar imagen</label>
+      <input type="file" id="imagen" name="imagen" accept="image/*">
+    </div>
+
+    <!-- 10. Dirección -->
+    <div class="campo ancho">
+      <label for="direccion">Dirección</label>
+      <textarea id="direccion" name="direccion"></textarea>
+    </div>
+
+    <!-- 11. Estado (provincia) -->
+    <div class="campo">
+      <label for="estado">Estado (provincia) <span class="obligatorio">*</span></label>
+      <select id="estado" name="estado" aria-describedby="error-estado">
+        <option value="">Selecciona una provincia</option>
+      </select>
+      <p class="error" id="error-estado"></p>
+    </div>
+
+    <!-- 12. Ciudad -->
+    <div class="campo">
+      <label for="ciudad">Ciudad <span class="obligatorio">*</span></label>
+      <select id="ciudad" name="ciudad" aria-describedby="error-ciudad" disabled>
+        <option value="">Elige primero una provincia</option>
+      </select>
+      <p class="error" id="error-ciudad"></p>
+    </div>
+
+    <!-- 13. Enviar -->
+    <div class="ancho">
+      <button type="submit" id="enviar" class="boton">Enviar</button>
+    </div>
+  </form>
+</main>
+
+<dialog id="modal" aria-labelledby="modal-titulo">
+  <h2 id="modal-titulo">¡Registro enviado correctamente!</h2>
+  <table id="tabla-resultado">
+    <thead><tr><th scope="col">Campo</th><th scope="col">Valor</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <div class="modal-acciones">
+    <button type="button" id="cerrar-modal" class="boton">Cerrar</button>
+  </div>
+</dialog>
+
+<script>
+(function () {
+  "use strict";
+
+  const MATERIAS = [
+    "Matemáticas", "Programación", "Base de Datos", "Inglés", "Física", "Química",
+    "Biología", "Historia", "Geografía", "Estadística", "Redes", "Contabilidad",
+    "Lengua Española", "Educación Física"
+  ];
+
+  const PROVINCIAS = {
+    "Azua": ["Azua de Compostela", "Padre Las Casas", "Sabana Yegua"],
+    "Bahoruco": ["Neiba", "Tamayo", "Villa Jaragua"],
+    "Barahona": ["Santa Cruz de Barahona", "Cabral", "Paraíso"],
+    "Dajabón": ["Dajabón", "Loma de Cabrera", "Partido"],
+    "Distrito Nacional": ["Santo Domingo de Guzmán"],
+    "Duarte": ["San Francisco de Macorís", "Pimentel", "Villa Riva"],
+    "El Seibo": ["Santa Cruz de El Seibo", "Miches"],
+    "Elías Piña": ["Comendador", "Bánica", "Hondo Valle"],
+    "Espaillat": ["Moca", "Gaspar Hernández", "Jamao al Norte"],
+    "Hato Mayor": ["Hato Mayor del Rey", "Sabana de la Mar", "El Valle"],
+    "Hermanas Mirabal": ["Salcedo", "Tenares", "Villa Tapia"],
+    "Independencia": ["Jimaní", "Duvergé", "La Descubierta"],
+    "La Altagracia": ["Higüey", "San Rafael del Yuma", "Punta Cana"],
+    "La Romana": ["La Romana", "Villa Hermosa", "Guaymate"],
+    "La Vega": ["La Vega", "Jarabacoa", "Constanza"],
+    "María Trinidad Sánchez": ["Nagua", "Cabrera", "Río San Juan"],
+    "Monseñor Nouel": ["Bonao", "Maimón", "Piedra Blanca"],
+    "Monte Cristi": ["San Fernando de Monte Cristi", "Guayubín", "Villa Vásquez"],
+    "Monte Plata": ["Monte Plata", "Bayaguana", "Yamasá"],
+    "Pedernales": ["Pedernales", "Oviedo"],
+    "Peravia": ["Baní", "Nizao", "Matanzas"],
+    "Puerto Plata": ["Puerto Plata", "Sosúa", "Imbert"],
+    "Samaná": ["Santa Bárbara de Samaná", "Las Terrenas", "Sánchez"],
+    "San Cristóbal": ["San Cristóbal", "Bajos de Haina", "Villa Altagracia"],
+    "San José de Ocoa": ["San José de Ocoa", "Sabana Larga", "Rancho Arriba"],
+    "San Juan": ["San Juan de la Maguana", "Las Matas de Farfán", "El Cercado"],
+    "San Pedro de Macorís": ["San Pedro de Macorís", "Consuelo", "Quisqueya"],
+    "Sánchez Ramírez": ["Cotuí", "Fantino", "Cevicos"],
+    "Santiago": ["Santiago de los Caballeros", "Tamboril", "Villa González"],
+    "Santiago Rodríguez": ["San Ignacio de Sabaneta", "Monción", "Villa Los Almácigos"],
+    "Santo Domingo": ["Santo Domingo Este", "Santo Domingo Norte", "Santo Domingo Oeste", "Boca Chica"],
+    "Valverde": ["Mao", "Esperanza", "Laguna Salada"]
+  };
+
+  const porId = (id) => document.getElementById(id);
+  const valor = (id) => porId(id).value.trim();
+  const marcado = (nombre) => document.querySelector(`input[name="${nombre}"]:checked`);
+
+  const formulario = porId("formulario");
+  const inputMaterias = porId("materias-input");
+  const lista = porId("materias-sugerencias");
+  const chips = porId("materias-chips");
+  const estado = porId("estado");
+  const ciudad = porId("ciudad");
+  const modal = porId("modal");
+
+  // ---------- Errores ----------
+  function mostrarError(campo, mensaje) {
+    const parrafo = porId("error-" + campo);
+    parrafo.textContent = mensaje;
+    parrafo.closest(".campo").classList.toggle("invalido", mensaje !== "");
+  }
+
+  // Al corregir un campo se borra su mensaje de error. No se usa "change" porque
+  // también ocurre al perder el foco y borraría errores recién mostrados.
+  function limpiarError(evento) {
+    const campo = evento.target.name;
+    if (campo && porId("error-" + campo)) mostrarError(campo, "");
+  }
+  formulario.addEventListener("input", limpiarError);
+
+  // ---------- AutoComplete de materias ----------
+  let materiasElegidas = [];
+  let sugerencias = [];
+  let indiceActivo = 0;
+
+  // Quita tildes y mayúsculas para comparar: "Programación" -> "programacion"
+  const normalizar = (texto) =>
+    texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+
+  function cerrarSugerencias() {
+    sugerencias = [];
+    lista.hidden = true;
+    lista.replaceChildren();
+    inputMaterias.setAttribute("aria-expanded", "false");
+    inputMaterias.removeAttribute("aria-activedescendant");
+  }
+
+  function marcarActiva(indice) {
+    indiceActivo = indice;
+    [...lista.children].forEach((item, i) => {
+      item.classList.toggle("activa", i === indice);
+      item.setAttribute("aria-selected", String(i === indice));
+    });
+    const item = lista.children[indice];
+    inputMaterias.setAttribute("aria-activedescendant", item.id);
+    item.scrollIntoView({ block: "nearest" });
+  }
+
+  function actualizarSugerencias() {
+    const busqueda = normalizar(inputMaterias.value);
+    cerrarSugerencias();
+    if (!busqueda) return;
+
+    sugerencias = MATERIAS.filter((materia) =>
+      !materiasElegidas.includes(materia) && normalizar(materia).includes(busqueda));
+    if (sugerencias.length === 0) return;
+
+    sugerencias.forEach((materia, i) => {
+      const item = document.createElement("li");
+      item.id = "sugerencia-" + i;
+      item.setAttribute("role", "option");
+      item.textContent = materia;
+      // mousedown evita que el input pierda el foco antes del clic
+      item.addEventListener("mousedown", (e) => e.preventDefault());
+      item.addEventListener("click", () => agregarMateria(materia));
+      lista.append(item);
+    });
+    lista.hidden = false;
+    inputMaterias.setAttribute("aria-expanded", "true");
+    marcarActiva(0);
+  }
+
+  function agregarMateria(materia) {
+    materiasElegidas.push(materia);
+    inputMaterias.value = "";
+    cerrarSugerencias();
+    dibujarChips();
+    mostrarError("materias", "");
+  }
+
+  function dibujarChips() {
+    chips.replaceChildren(...materiasElegidas.map((materia) => {
+      const chip = document.createElement("span");
+      chip.className = "chip";
+      chip.dataset.materia = materia;
+      chip.append(materia);
+
+      const quitar = document.createElement("button");
+      quitar.type = "button";
+      quitar.textContent = "×";
+      quitar.setAttribute("aria-label", "Quitar " + materia);
+      quitar.addEventListener("click", () => {
+        materiasElegidas = materiasElegidas.filter((m) => m !== materia);
+        dibujarChips();
+        inputMaterias.focus();
+      });
+      chip.append(quitar);
+      return chip;
+    }));
+  }
+
+  inputMaterias.addEventListener("input", actualizarSugerencias);
+  inputMaterias.addEventListener("blur", cerrarSugerencias);
+  inputMaterias.addEventListener("keydown", (e) => {
+    const total = sugerencias.length;
+    if (e.key === "Enter") {
+      e.preventDefault(); // Enter agrega la materia, no envía el formulario
+      if (total) agregarMateria(sugerencias[indiceActivo]);
+    } else if (e.key === "ArrowDown" && total) {
+      e.preventDefault();
+      marcarActiva((indiceActivo + 1) % total);
+    } else if (e.key === "ArrowUp" && total) {
+      e.preventDefault();
+      marcarActiva((indiceActivo - 1 + total) % total);
+    } else if (e.key === "Escape") {
+      cerrarSugerencias();
+    }
+  });
+
+  // ---------- Provincia y ciudad ----------
+  Object.keys(PROVINCIAS).forEach((provincia) => estado.add(new Option(provincia, provincia)));
+
+  estado.addEventListener("change", () => {
+    const ciudades = PROVINCIAS[estado.value] || [];
+    const aviso = ciudades.length ? "Selecciona una ciudad" : "Elige primero una provincia";
+    ciudad.replaceChildren(new Option(aviso, ""), ...ciudades.map((c) => new Option(c, c)));
+    ciudad.disabled = ciudades.length === 0;
+    mostrarError("ciudad", "");
+  });
+
+  // ---------- Validación ----------
+  function fechaDeHoy() {
+    const hoy = new Date();
+    const dos = (n) => String(n).padStart(2, "0");
+    return `${hoy.getFullYear()}-${dos(hoy.getMonth() + 1)}-${dos(hoy.getDate())}`;
+  }
+
+  function validar() {
+    const fecha = valor("fecha-nacimiento");
+    const errores = {
+      "nombre": valor("nombre") ? "" : "Escribe tu nombre.",
+      "apellido": valor("apellido") ? "" : "Escribe tu apellido.",
+      "correo": /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valor("correo")) ? "" : "Escribe un correo válido.",
+      "genero": marcado("genero") ? "" : "Selecciona un género.",
+      "telefono": /^\d{10}$/.test(valor("telefono")) ? "" : "El teléfono debe tener 10 dígitos.",
+      "fecha-nacimiento": !fecha ? "Selecciona tu fecha de nacimiento."
+        : fecha > fechaDeHoy() ? "La fecha no puede estar en el futuro." : "",
+      "materias": materiasElegidas.length ? "" : "Agrega al menos una materia.",
+      "estado": estado.value ? "" : "Selecciona una provincia.",
+      "ciudad": ciudad.value ? "" : "Selecciona una ciudad."
+    };
+
+    Object.entries(errores).forEach(([campo, mensaje]) => mostrarError(campo, mensaje));
+    const invalido = document.querySelector(".invalido");
+    if (invalido) invalido.querySelector("input, select").focus();
+    return !invalido;
+  }
+
+  // ---------- Modal ----------
+  let urlImagen = null;
+
+  function mostrarResultado() {
+    const hobbies = [...document.querySelectorAll('input[name="hobbies"]:checked')].map((h) => h.value);
+    const archivo = porId("imagen").files[0];
+    const [anio, mes, dia] = valor("fecha-nacimiento").split("-");
+
+    const filas = [
+      ["Nombre", valor("nombre")],
+      ["Apellido", valor("apellido")],
+      ["Correo", valor("correo")],
+      ["Género", marcado("genero").value],
+      ["Teléfono", valor("telefono")],
+      ["Fecha de nacimiento", `${dia}/${mes}/${anio}`],
+      ["Materias", materiasElegidas.join(", ")],
+      ["Hobbies", hobbies.join(", ") || "Ninguno"],
+      ["Imagen", archivo ? archivo.name : "Sin imagen"],
+      ["Dirección", valor("direccion") || "Sin dirección"],
+      ["Estado", estado.value],
+      ["Ciudad", ciudad.value]
+    ];
+
+    const cuerpo = porId("tabla-resultado").tBodies[0];
+    cuerpo.replaceChildren();
+    filas.forEach(([campo, dato]) => {
+      const fila = cuerpo.insertRow();
+      const encabezado = document.createElement("th");
+      encabezado.scope = "row";
+      encabezado.textContent = campo;
+      fila.append(encabezado);
+      const celda = fila.insertCell();
+      celda.textContent = dato;
+
+      if (campo === "Imagen" && archivo) {
+        urlImagen = URL.createObjectURL(archivo);
+        const vista = document.createElement("img");
+        vista.id = "vista-previa";
+        vista.src = urlImagen;
+        vista.alt = "Vista previa de la imagen";
+        celda.append(vista);
+      }
+    });
+    modal.showModal();
+  }
+
+  porId("cerrar-modal").addEventListener("click", () => modal.close());
+  modal.addEventListener("close", () => {
+    if (urlImagen) URL.revokeObjectURL(urlImagen);
+    urlImagen = null;
+  });
+
+  formulario.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (validar()) mostrarResultado();
+  });
+})();
+</script>
+</body>
+</html>
